@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#c5530a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <!-- iOS ignores the standard tag above; without these, Add to Home Screen opens
+       in Safari with browser chrome instead of standalone. -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="iMobile" />
+  <title>iMobile — iMobile Pay by ICICI Bank</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23e2620f'/%3E%3Ccircle cx='23' cy='17' r='4.5' fill='white'/%3E%3Crect x='19.5' y='25.5' width='8' height='22.5' rx='4' fill='white'/%3E%3Cpath d='M13 53c10.5 5.5 27 5.5 38 0' stroke='%23ffc46b' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- ===== Splash ===== -->
+  <div id="splash" class="splash" role="status" aria-label="Loading iMobile">
+    <div class="splash-inner">
+      <div class="splash-logo" aria-hidden="true">
+        <img src="./icons/logo.png" alt="" width="86" height="86" />
+      </div>
+      <h1 class="splash-title">iMobile</h1>
+      <p class="splash-sub">iMobile Pay by ICICI Bank</p>
+      <div class="splash-spin" aria-hidden="true"></div>
+      <p class="splash-foot">App Ver 1.0</p>
+      <!-- Revealed by the inline watchdog below if the app never boots. Styled
+           inline so it still reads even when styles.css itself failed to load. -->
+      <div id="boot-fail" style="display:none;margin-top:22px">
+        <p style="margin:0 0 12px;color:#fff;font:15px/1.4 system-ui,sans-serif;opacity:.92">
+          Taking longer than expected.<br>Check your connection and try again.
+        </p>
+        <button type="button" onclick="location.reload()"
+          style="font:600 15px system-ui,sans-serif;color:#8a3407;background:#fff;border:0;border-radius:999px;padding:11px 26px;cursor:pointer">
+          Try again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== App shell ===== -->
+  <div id="shell" class="shell hidden" aria-live="polite">
+    <div id="demo-banner" class="demo-banner hidden" role="note"></div>
+    <div id="offline-banner" class="offline-banner hidden" role="status"></div>
+    <header id="topbar" class="topbar hidden"></header>
+    <main id="view" class="view" tabindex="-1"></main>
+    <nav id="bottomnav" class="bottomnav hidden" aria-label="Primary"></nav>
+  </div>
+
+  <div id="toast-host" class="toast-host" aria-live="assertive"></div>
+  <div id="modal-host" class="modal-host hidden"></div>
+  <div id="busy" class="busy hidden" aria-hidden="true"><div class="busy-spin"></div></div>
+
+  <script type="module" src="./app.js"></script>
+  <script>
+    // Watchdog: if the splash is still on screen after 25s the app never booted
+    // (dead server, offline, or a failed module fetch). Say so and offer a retry
+    // rather than leaving the user staring at a spinner. Inline and non-module on
+    // purpose, so it runs even when the module graph itself is what failed.
+    setTimeout(function () {
+      var splash = document.getElementById('splash');
+      var fail = document.getElementById('boot-fail');
+      if (splash && fail && document.body.contains(splash)) fail.style.display = 'block';
+    }, 25000);
+  </script>
+</body>
+</html>

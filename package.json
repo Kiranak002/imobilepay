@@ -1,0 +1,22 @@
+{
+  "name": "imobile-demo",
+  "version": "1.0.0",
+  "description": "iMobile Demo - a fully local fictional digital banking demonstration platform (customer app + super admin panel)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node src/seed.js",
+    "reset": "node src/seed.js --fresh",
+    "test": "node tests/api.test.js && node tests/e2e.test.js",
+    "test:api": "node tests/api.test.js",
+    "test:e2e": "node tests/e2e.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "playwright-core": "^1.63.0"
+  }
+}
