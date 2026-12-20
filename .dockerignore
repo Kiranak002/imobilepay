@@ -1,0 +1,9 @@
+.git
+.gitignore
+.agents
+.claude
+.codex
+.insta
+node_modules
+npm-debug.log*
+
