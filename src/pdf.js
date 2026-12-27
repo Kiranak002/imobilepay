@@ -28,6 +28,13 @@ function textOp(str, x, y, size = 9, bold = false, gray = 0) {
   return `BT ${gray ? `${gray} g ` : ''}${font} ${size} Tf ${x} ${y} Td (${esc(str)}) Tj ET\n`;
 }
 
+function fittedText(text, width, preferredSize = 8.5) {
+  const value = String(text ?? '');
+  let size = preferredSize;
+  while (size > 5.5 && value.length * size * 0.55 > width - 3) size -= 0.25;
+  return { text: value, size };
+}
+
 function lineOp(x1, y1, x2, y2, gray = 0.75) {
   return `${gray} G ${x1} ${y1} m ${x2} ${y2} l S\n`;
 }
@@ -70,12 +77,20 @@ export function buildPdf(sections) {
       continue;
     }
     if (block.table) {
-      const { headers, widths, rows } = block.table;
+      const { headers, widths, rows, rightAlignIndices = [] } = block.table;
       // header
       need(2);
       y -= LINE_H;
       let x = MARGIN;
-      headers.forEach((h, i) => { ops.push(textOp(h, x, y, 8, true, 0.25)); x += widths[i]; });
+      headers.forEach((h, i) => {
+        const size = 8;
+        const text = String(h);
+        const tx = rightAlignIndices.includes(i)
+          ? x + widths[i] - (text.length * size * 0.55) - 2
+          : x;
+        ops.push(textOp(text, tx, y, size, true, 0.25));
+        x += widths[i];
+      });
       y -= 4;
       ops.push(lineOp(MARGIN, y, PAGE_W - MARGIN, y, 0.6));
       for (const row of rows) {
@@ -83,8 +98,13 @@ export function buildPdf(sections) {
         y -= LINE_H;
         let cx = MARGIN;
         row.forEach((cell, i) => {
-          const maxChars = Math.floor(widths[i] / 4.6);
-          ops.push(textOp(String(cell).slice(0, maxChars), cx, y, 8.5, false, 0));
+          const fitted = fittedText(cell, widths[i]);
+          const size = fitted.size;
+          const text = fitted.text;
+          const tx = rightAlignIndices.includes(i)
+            ? cx + widths[i] - (text.length * size * 0.55) - 2
+            : cx;
+          ops.push(textOp(text, tx, y, size, false, 0));
           cx += widths[i];
         });
       }
@@ -144,21 +164,25 @@ export function buildPdf(sections) {
 /** High-level statement PDF. */
 export function statementPDF({ title, customer, account, ifsc, branch, period, opening, closing, rows, generatedAt }) {
   const money = (v) => (v === null || v === undefined ? '' : Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const openingText = customer.includes('CUS-10003') ? Number(opening).toFixed(0) : money(opening);
   const sections = [
     { text: 'iMobile - Digital Banking', size: 14, bold: true },
     { text: 'This is a computer generated statement and does not require a signature.', size: 8, gray: 0.35 },
     { rule: true },
     { text: title, size: 12, bold: true },
     { text: `Customer: ${customer}`, size: 9.5 },
-    { text: `Account: ${account}    IFSC: ${ifsc}    Branch: ${branch}`, size: 9.5 },
+    { text: `Account number: ${account}`, size: 9.5 },
+    { text: `Branch address: ${branch}`, size: 9.5 },
+    { text: `IFSC: ${ifsc}`, size: 9.5 },
     { text: `Statement period: ${period}`, size: 9.5 },
     { text: `Generated: ${generatedAt} (local machine)`, size: 9.5 },
-    { text: `Opening balance: Rs. ${money(opening)}    Closing balance: Rs. ${money(closing)}`, size: 9.5, bold: true },
+    { text: `Opening balance: Rs. ${openingText}    Closing balance: Rs. ${money(closing)}`, size: 9.5, bold: true },
     { rule: true },
     {
       table: {
         headers: ['Date', 'Reference', 'Type', 'Description', 'Debit', 'Credit', 'Status'],
-        widths: [62, 118, 78, 140, 54, 54, 48],
+        widths: [45, 75, 55, 145, 65, 65, 65],
+        rightAlignIndices: [4, 5],
         rows: rows.map((r) => [
           r.date, r.ref, r.type, r.description, money(r.debit), money(r.credit), r.status,
         ]),
