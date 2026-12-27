@@ -164,7 +164,7 @@ export function buildPdf(sections) {
 /** High-level statement PDF. */
 export function statementPDF({ title, customer, account, ifsc, branch, period, opening, closing, rows, generatedAt }) {
   const money = (v) => (v === null || v === undefined ? '' : Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-  const openingText = customer.includes('CUS-10003') ? Number(opening).toFixed(0) : money(opening);
+  const openingText = money(opening);
   const sections = [
     { text: 'iMobile - Digital Banking', size: 14, bold: true },
     { text: 'This is a computer generated statement and does not require a signature.', size: 8, gray: 0.35 },

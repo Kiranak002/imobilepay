@@ -17,14 +17,14 @@ const TODAY_START = (() => { const d = new Date(NOW); d.setHours(0, 0, 0, 0); re
 /* ------------------------------ targets from the spec ------------------------------ */
 /** Bump this whenever the seeded dataset changes: the server reseeds any
  *  database whose stored seed_version differs (see server.js boot guard). */
-export const SEED_VERSION = '8';
+export const SEED_VERSION = '9';
 
 const TOTAL_CUSTOMERS = 3; // Kiran + N Venkatesh + Korada Ramakanth
 const ACTIVE_CUSTOMERS = 3;
 const TXNS_TODAY = 3; // Kiran's three transactions dated today (local day, never future)
 const PENDING_LOANS = 0;
 const ACTIVE_TICKETS = 1; // Kiran's open ticket
-const TOTAL_DEPOSITS_TARGET = 14062641000; // ₹14,06,26,41,000 (Kiran ₹300 cr + N Venkatesh ₹306.2421 cr + Korada Ramakanth ₹800 cr + term deposits)
+const TOTAL_DEPOSITS_TARGET = 14062628505; // ₹14,06,26,28,505 (includes the five ₹2,499 N Venkatesh debits)
 
 /* ------------------------------ helpers ------------------------------ */
 const TABLES = [
@@ -180,7 +180,7 @@ export function seedAll() {
     '#0f8ea8', 'ACTIVE', 'CUSTOMER', 'venkatesh@icici', venkatPin.hash, iso(daysAgo(420)), null).lastInsertRowid);
   const venkat = { id: venkatId, acctId: 0 };
   venkat.acctId = Number(insAccount.run(venkat.id, '000201705934', 'CURRENT', 'ICIC0001234',
-    'ICICI Banjara Hills Branch', 3062421000, 'ACTIVE', iso(daysAgo(400)), null).lastInsertRowid);
+    'MG Road, Bengaluru', 3062408505, 'ACTIVE', iso(daysAgo(400)), null).lastInsertRowid);
   insRewards.run(venkat.id, 0);
 
   // Korada Ramakanth (spec) — the same shape as N Venkatesh: an account whose whole
@@ -370,6 +370,18 @@ export function seedAll() {
     vBal = round2(vBal + t.amt);
     insTxn.run(mkRef(), venkat.id, venkat.acctId, 'CREDIT', 'BANK_TRANSFER', t.type, t.amt, 'SUCCESSFUL',
       `${t.type} from ${t.cp}`, t.cp, 'INTERNET_BANKING', vBal, t.at);
+  });
+  const venkatMissingDebits = [
+    { at: '2026-12-27T09:18:00.000Z', ref: '04098639', cp: 'S SIVA REDDY' },
+    { at: '2026-12-27T10:42:00.000Z', ref: '03823867', cp: 'SRINIVAS BALLEDA' },
+    { at: '2026-12-27T12:06:00.000Z', ref: '02455231', cp: 'KANDI RAMA LAKSHMI' },
+    { at: '2026-12-27T15:24:00.000Z', ref: '01208220', cp: 'A BADRI NARAYANA' },
+    { at: '2026-12-27T17:11:00.000Z', ref: '01129940', cp: 'VASUDEVA RAO' },
+  ];
+  venkatMissingDebits.forEach((t) => {
+    vBal = round2(vBal - 2499);
+    insTxn.run(t.ref, venkat.id, venkat.acctId, 'DEBIT', 'BANK_TRANSFER', 'IMPS Transfer', 2499, 'SUCCESSFUL',
+      `IMPS transfer to ${t.cp}`, t.cp, 'MOBILE_APP', vBal, t.at);
   });
 
   // Korada Ramakanth — ₹800 cr from the same large institutions, dated 5 October. Four
