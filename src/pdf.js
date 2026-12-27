@@ -30,9 +30,11 @@ function textOp(str, x, y, size = 9, bold = false, gray = 0) {
 
 function fittedText(text, width, preferredSize = 8.5) {
   const value = String(text ?? '');
-  let size = preferredSize;
-  while (size > 5.5 && value.length * size * 0.55 > width - 3) size -= 0.25;
-  return { text: value, size };
+  const maxChars = Math.max(1, Math.floor((width - 3) / (preferredSize * 0.55)));
+  return {
+    text: value.length > maxChars ? `${value.slice(0, Math.max(1, maxChars - 1)).trimEnd()}...` : value,
+    size: preferredSize,
+  };
 }
 
 function lineOp(x1, y1, x2, y2, gray = 0.75) {
@@ -98,7 +100,7 @@ export function buildPdf(sections) {
         y -= LINE_H;
         let cx = MARGIN;
         row.forEach((cell, i) => {
-          const fitted = fittedText(cell, widths[i]);
+          const fitted = fittedText(cell, widths[i], 7.2);
           const size = fitted.size;
           const text = fitted.text;
           const tx = rightAlignIndices.includes(i)
