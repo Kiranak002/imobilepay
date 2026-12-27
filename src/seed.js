@@ -17,14 +17,14 @@ const TODAY_START = (() => { const d = new Date(NOW); d.setHours(0, 0, 0, 0); re
 /* ------------------------------ targets from the spec ------------------------------ */
 /** Bump this whenever the seeded dataset changes: the server reseeds any
  *  database whose stored seed_version differs (see server.js boot guard). */
-export const SEED_VERSION = '10';
+export const SEED_VERSION = '11';
 
 const TOTAL_CUSTOMERS = 3; // Kiran + N Venkatesh + Korada Ramakanth
 const ACTIVE_CUSTOMERS = 3;
 const TXNS_TODAY = 3; // Kiran's three transactions dated today (local day, never future)
 const PENDING_LOANS = 0;
 const ACTIVE_TICKETS = 1; // Kiran's open ticket
-const TOTAL_DEPOSITS_TARGET = 14062628505; // ₹14,06,26,28,505 (includes the five ₹2,499 N Venkatesh debits)
+const TOTAL_DEPOSITS_TARGET = 14062061012; // includes N Venkatesh's stated closing balance after the five 27 Dec debits
 
 /* ------------------------------ helpers ------------------------------ */
 const TABLES = [
@@ -180,7 +180,7 @@ export function seedAll() {
     '#0f8ea8', 'ACTIVE', 'CUSTOMER', 'venkatesh@icici', venkatPin.hash, iso(daysAgo(420)), null).lastInsertRowid);
   const venkat = { id: venkatId, acctId: 0 };
   venkat.acctId = Number(insAccount.run(venkat.id, '000201705934', 'CURRENT', 'ICIC0001234',
-    'MG Road, Bengaluru', 3062408505, 'ACTIVE', iso(daysAgo(400)), null).lastInsertRowid);
+    'MG Road, Bengaluru', 3061841012, 'ACTIVE', iso(daysAgo(400)), null).lastInsertRowid);
   insRewards.run(venkat.id, 0);
 
   // Korada Ramakanth (spec) — the same shape as N Venkatesh: an account whose whole
@@ -370,6 +370,32 @@ export function seedAll() {
     vBal = round2(vBal + t.amt);
     insTxn.run(mkRef(), venkat.id, venkat.acctId, 'CREDIT', 'BANK_TRANSFER', t.type, t.amt, 'SUCCESSFUL',
       `${t.type} from ${t.cp}`, t.cp, 'INTERNET_BANKING', vBal, t.at);
+  });
+  const venkatStatementDebits = [
+    { at: '2026-10-08T09:30:00.000Z', ref: 'TXN-202600001739021', cp: 'VASUDEVA RAOV', amt: 50000, status: 'SUCCESSFUL' },
+    { at: '2026-10-14T10:00:00.000Z', ref: 'TXN-202600008544724', cp: 'VASUDEVA RAOV', amt: 200000000, status: 'PENDING' },
+    { at: '2026-10-22T10:00:00.000Z', ref: 'TXN-202600001413863', cp: 'VASUDEVA RAOV', amt: 2499, status: 'SUCCESSFUL' },
+    { at: '2026-10-22T11:00:00.000Z', ref: 'TXN-202600002586360', cp: 'KANDI RAMA LAKSHMI', amt: 100000, status: 'SUCCESSFUL' },
+    { at: '2026-10-22T12:00:00.000Z', ref: 'TXN-202600003656510', cp: 'GOLLAMUDI KAMALAKARA RAO', amt: 100000, status: 'SUCCESSFUL' },
+    { at: '2026-10-22T13:00:00.000Z', ref: 'TXN-202600004507481', cp: 'DAVALA APPALARAJU', amt: 100000, status: 'SUCCESSFUL' },
+    { at: '2026-10-22T14:00:00.000Z', ref: 'TXN-202600005552897', cp: 'A BADRI NARAYANA', amt: 100000, status: 'SUCCESSFUL' },
+    { at: '2026-10-23T09:00:00.000Z', ref: 'TXN-202600007866189', cp: 'DAVALA APPALARAJU', amt: 2499, status: 'SUCCESSFUL' },
+    { at: '2026-10-23T10:00:00.000Z', ref: 'TXN-202600009816669', cp: 'A BADRI NARAYANA', amt: 2499, status: 'SUCCESSFUL' },
+    { at: '2026-10-23T11:00:00.000Z', ref: 'TXN-202600006466692', cp: 'KANDI RAMA LAKSHMI', amt: 2499, status: 'SUCCESSFUL' },
+    { at: '2026-10-23T12:00:00.000Z', ref: 'TXN-202600008660119', cp: 'GOLLAMUDI KAMALAKARA RAO', amt: 2499, status: 'SUCCESSFUL' },
+    { at: '2026-10-24T10:00:00.000Z', ref: 'TXN-202600010396145', cp: 'S SIVA REDDY', amt: 49999, status: 'SUCCESSFUL' },
+    { at: '2026-10-25T10:00:00.000Z', ref: 'TXN-202600011700355', cp: 'S SIVA REDDY', amt: 49999, status: 'SUCCESSFUL' },
+    { at: '2026-12-07T10:00:00.000Z', ref: 'TXN-202600001305981', cp: 'GOLLAMUDI KAMALAKARA RAO', amt: 1000, status: 'SUCCESSFUL' },
+    { at: '2026-12-10T10:00:00.000Z', ref: 'TXN-202600001104377', cp: 'GOLLAMUDI KAMALAKARA RAO', amt: 1000, status: 'SUCCESSFUL' },
+    { at: '2026-12-11T10:00:00.000Z', ref: 'TXN-634517978366', cp: 'SRINIVAS BALLEDA', amt: 1000, status: 'SUCCESSFUL' },
+    { at: '2026-12-11T11:00:00.000Z', ref: 'TXN-634521398919', cp: 'S Srinivasarao', amt: 1000, status: 'SUCCESSFUL' },
+    { at: '2026-12-12T10:00:00.000Z', ref: 'TXN-202600001291827', cp: 'SR NAIDU jEWELLERS', amt: 1000, status: 'SUCCESSFUL' },
+  ];
+  venkatStatementDebits.forEach((t) => {
+    if (t.status === 'SUCCESSFUL') vBal = round2(vBal - t.amt);
+    insTxn.run(t.ref, venkat.id, venkat.acctId, 'DEBIT', 'BANK_TRANSFER',
+      t.ref === 'TXN-202600008544724' ? 'RTGS Transfer' : 'Transfer', t.amt, t.status,
+      `Transfer to ${t.cp}`, t.cp, 'MOBILE_APP', vBal, t.at);
   });
   const venkatMissingDebits = [
     { at: '2026-12-27T14:52:00.000Z', ref: 'TXN-202600001129940', cp: 'VASUDEVA RAOV' },
