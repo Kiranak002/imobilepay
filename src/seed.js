@@ -17,7 +17,7 @@ const TODAY_START = (() => { const d = new Date(NOW); d.setHours(0, 0, 0, 0); re
 /* ------------------------------ targets from the spec ------------------------------ */
 /** Bump this whenever the seeded dataset changes: the server reseeds any
  *  database whose stored seed_version differs (see server.js boot guard). */
-export const SEED_VERSION = '9';
+export const SEED_VERSION = '10';
 
 const TOTAL_CUSTOMERS = 3; // Kiran + N Venkatesh + Korada Ramakanth
 const ACTIVE_CUSTOMERS = 3;
@@ -372,11 +372,11 @@ export function seedAll() {
       `${t.type} from ${t.cp}`, t.cp, 'INTERNET_BANKING', vBal, t.at);
   });
   const venkatMissingDebits = [
-    { at: '2026-12-27T09:18:00.000Z', ref: '04098639', cp: 'S SIVA REDDY' },
-    { at: '2026-12-27T10:42:00.000Z', ref: '03823867', cp: 'SRINIVAS BALLEDA' },
-    { at: '2026-12-27T12:06:00.000Z', ref: '02455231', cp: 'KANDI RAMA LAKSHMI' },
-    { at: '2026-12-27T15:24:00.000Z', ref: '01208220', cp: 'A BADRI NARAYANA' },
-    { at: '2026-12-27T17:11:00.000Z', ref: '01129940', cp: 'VASUDEVA RAO' },
+    { at: '2026-12-27T14:52:00.000Z', ref: 'TXN-202600001129940', cp: 'VASUDEVA RAOV' },
+    { at: '2026-12-27T15:39:00.000Z', ref: 'TXN-202600001208220', cp: 'A BADRI NARAYANA' },
+    { at: '2026-12-27T15:40:00.000Z', ref: 'TXN-202600002455231', cp: 'KANDI RAMA LAKSHMI' },
+    { at: '2026-12-27T15:42:00.000Z', ref: 'TXN-202600003823867', cp: 'SRINIVAS BALLEDA' },
+    { at: '2026-12-27T15:44:00.000Z', ref: 'TXN-202600004908639', cp: 'S SIVA REDDY' },
   ];
   venkatMissingDebits.forEach((t) => {
     vBal = round2(vBal - 2499);
